@@ -17,9 +17,9 @@ class BlockerService : AccessibilityService() {
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         try {
-            if (e == null || e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+            if (e == null || overlay != null) return
             val pkg = e.packageName?.toString() ?: return
-            if (pkg == packageName || overlay != null || !LockStore.active(this)) return
+            if (pkg == packageName || !LockStore.active(this)) return
 
             val blocked = pkg in LockStore.blocked(this)
             val guarded = blocked || pkg == "com.android.settings" || pkg == "com.miui.securitycenter" || pkg.contains("packageinstaller")
