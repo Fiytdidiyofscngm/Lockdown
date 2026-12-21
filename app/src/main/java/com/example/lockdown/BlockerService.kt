@@ -15,6 +15,13 @@ class BlockerService : AccessibilityService() {
     private val h = Handler(Looper.getMainLooper())
     private var overlay: TextView? = null
 
+    // Apps that are always blocked during a lock, even if not ticked.
+    private val alwaysGuarded = setOf(
+        "com.android.settings",
+        "com.miui.securitycenter",
+        "com.indus.appstore"
+    )
+
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         try {
             if (e == null) return
@@ -25,13 +32,13 @@ class BlockerService : AccessibilityService() {
             if (overlay != null || !LockStore.active(this)) return
 
             val blocked = pkg in LockStore.blocked(this)
-            val guarded = blocked || pkg == "com.android.settings" || pkg == "com.miui.securitycenter" || pkg.contains("packageinstaller")
+            val guarded = blocked || pkg in alwaysGuarded || pkg.contains("packageinstaller")
             if (!guarded) return
 
             showOverlay()
             h.postDelayed({ performGlobalAction(GLOBAL_ACTION_HOME) }, 1000)
             h.postDelayed({
-                if (blocked) killApp(pkg)
+                killApp(pkg)
                 hideOverlay()
             }, 1500)
         } catch (_: Exception) {
