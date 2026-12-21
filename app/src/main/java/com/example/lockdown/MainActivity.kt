@@ -25,6 +25,9 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 48, 32, 32) }
         root.addView(TextView(this).apply { text = "Lockdown"; textSize = 26f })
 
+        val seen = getSharedPreferences("seen", MODE_PRIVATE).getString("list", "") ?: ""
+        root.addView(TextView(this).apply { text = "Recently seen apps:\n" + seen; textSize = 12f })
+
         if (!a11yOn()) root.addView(Button(this).apply {
             text = "1. Enable accessibility service"
             setOnClickListener { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
