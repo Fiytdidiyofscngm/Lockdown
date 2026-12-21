@@ -10,16 +10,27 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.widget.TextView
+import android.widget.Toast
 
 class BlockerService : AccessibilityService() {
     private val h = Handler(Looper.getMainLooper())
     private var overlay: TextView? = null
+    private var lastSeen = ""
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         try {
             if (e == null || overlay != null) return
             val pkg = e.packageName?.toString() ?: return
-            if (pkg == packageName || !LockStore.active(this)) return
+            if (pkg == packageName) return
+
+            if (!LockStore.active(this)) {
+                // Test mode: with no lock running, show the app name each time the app changes.
+                if (pkg != lastSeen) {
+                    lastSeen = pkg
+                    Toast.makeText(this, pkg, Toast.LENGTH_LONG).show()
+                }
+                return
+            }
 
             val blocked = pkg in LockStore.blocked(this)
             val guarded = blocked || pkg == "com.android.settings" || pkg == "com.miui.securitycenter" || pkg.contains("packageinstaller")
