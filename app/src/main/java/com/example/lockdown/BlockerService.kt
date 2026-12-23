@@ -9,6 +9,7 @@ import android.os.Looper
 import android.view.Gravity
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
+import android.view.inputmethod.InputMethodManager
 import android.widget.TextView
 
 class BlockerService : AccessibilityService() {
@@ -24,12 +25,13 @@ class BlockerService : AccessibilityService() {
 
     override fun onAccessibilityEvent(e: AccessibilityEvent?) {
         try {
-            if (e == null) return
+            if (e == null || e.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
             val pkg = e.packageName?.toString() ?: return
             if (pkg == packageName) return
 
             log(pkg)
             if (overlay != null || !LockStore.active(this)) return
+            if (pkg == "com.android.systemui" || pkg in keyboards()) return
 
             val blocked = pkg in LockStore.blocked(this)
             val guarded = blocked || pkg in alwaysGuarded || pkg.contains("packageinstaller")
@@ -43,6 +45,13 @@ class BlockerService : AccessibilityService() {
             }, 1500)
         } catch (_: Exception) {
         }
+    }
+
+    private fun keyboards(): Set<String> = try {
+        val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        imm.enabledInputMethodList.map { it.packageName }.toSet()
+    } catch (_: Exception) {
+        emptySet()
     }
 
     private fun log(pkg: String) {
